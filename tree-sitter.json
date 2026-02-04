@@ -1,0 +1,38 @@
+{
+  "$schema": "https://tree-sitter.github.io/tree-sitter/assets/schemas/config.schema.json",
+  "grammars": [
+    {
+      "name": "ctrl",
+      "camelcase": "Ctrl",
+      "title": "Control",
+      "scope": "source.ctl",
+      "file-types": [
+        "ctl"
+      ],
+      "injection-regex": "^ctrl$",
+      "class-name": "TreeSitterCtrl"
+    }
+  ],
+  "metadata": {
+    "version": "0.1.0",
+    "license": "MIT",
+    "description": "WinCC OA control language",
+    "authors": [
+      {
+        "name": "Denis  Dzíbela"
+      }
+    ],
+    "links": {
+      "repository": "https://github.com/ddzibela/tree-sitter-ctrl"
+    }
+  },
+  "bindings": {
+    "c": true,
+    "go": true,
+    "node": true,
+    "python": true,
+    "rust": true,
+    "swift": true,
+    "zig": false
+  }
+}
