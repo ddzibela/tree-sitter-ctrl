@@ -84,11 +84,9 @@ module.exports = grammar({
     _top_level_item: $ => choice(
       $.function_definition,
       alias($._old_style_function_definition, $.function_definition),
-      $.linkage_specification,
       $.declaration,
       $._top_level_statement,
       $.attributed_statement,
-      $.type_definition,
       $._empty_declaration,
       $.preproc_if,
       $.preproc_ifdef,
@@ -101,11 +99,9 @@ module.exports = grammar({
     _block_item: $ => choice(
       $.function_definition,
       alias($._old_style_function_definition, $.function_definition),
-      $.linkage_specification,
       $.declaration,
       $.statement,
       $.attributed_statement,
-      $.type_definition,
       $._empty_declaration,
       $.preproc_if,
       $.preproc_ifdef,
@@ -255,21 +251,9 @@ module.exports = grammar({
       ';',
     ),
 
-    type_definition: $ => seq(
-      optional('__extension__'),
-      'typedef',
-      $._type_definition_type,
-      $._type_definition_declarators,
-      repeat($.attribute_specifier),
-      ';',
-    ),
-    _type_definition_type: $ => seq(repeat($.type_qualifier), field('type', $.type_specifier), repeat($.type_qualifier)),
-    _type_definition_declarators: $ => commaSep1(field('declarator', $._type_declarator)),
-
     _declaration_modifiers: $ => choice(
       $.storage_class_specifier,
       $.type_qualifier,
-      $.attribute_specifier,
       $.attribute_declaration,
     ),
 
@@ -278,23 +262,6 @@ module.exports = grammar({
       field('type', $.type_specifier),
       repeat($._declaration_modifiers),
     )),
-
-    linkage_specification: $ => seq(
-      'extern',
-      field('value', $.string_literal),
-      field('body', choice(
-        $.function_definition,
-        $.declaration,
-        $.declaration_list,
-      )),
-    ),
-
-    attribute_specifier: $ => seq(
-      choice('__attribute__', '__attribute'),
-      '(',
-      $.argument_list,
-      ')',
-    ),
 
     attribute: $ => seq(
       optional(seq(field('prefix', $.identifier), '::')),
@@ -419,7 +386,6 @@ module.exports = grammar({
         field('declarator', $._declarator),
         field('parameters', $.parameter_list),
         repeat(choice(
-          $.attribute_specifier,
           $.identifier,
           alias($.preproc_call_expression, $.call_expression),
         )),
@@ -430,7 +396,6 @@ module.exports = grammar({
       seq(
         field('declarator', $._declarator),
         field('parameters', $.parameter_list),
-        repeat($.attribute_specifier),
       )),
 
     function_field_declarator: $ => prec(1, seq(
@@ -508,7 +473,6 @@ module.exports = grammar({
 
     type_specifier: $ => choice(
       $.struct_specifier,
-      $.union_specifier,
       $.enum_specifier,
       $.macro_type_specifier,
       $.primitive_type,
@@ -561,7 +525,6 @@ module.exports = grammar({
       ...['', 'dyn_'].map(x => '${x}dyn_long'),
       ...['', 'dyn_'].map(x => '${x}dyn_mapping'),
       ...['', 'dyn_'].map(x => '${x}dyn_mixed'),
-      ...['', 'dyn_'].map(x => '${x}dyn_shape'),
       ...['', 'dyn_'].map(x => '${x}dyn_string'),
       ...['', 'dyn_'].map(x => '${x}dyn_time'),
       ...['', 'dyn_'].map(x => '${x}dyn_uint'),
@@ -569,7 +532,7 @@ module.exports = grammar({
     )),
 
     pointer_type: $ => seq(
-    choice(
+      choice(
         'shape',
         'class_ptr',
         'shared_ptr',
@@ -584,6 +547,14 @@ module.exports = grammar({
       alias(token(prec(1, '>')), '>'),
     ),
 
+    shape_type: $ => seq(
+      choice(
+        'shape',
+        ...['', 'dyn_'].map(x => '${x}dyn_shape'),
+      ),
+      field('type_parameter', $._string)
+    ),
+
     enum_specifier: $ => seq(
       'enum',
       choice(
@@ -594,7 +565,6 @@ module.exports = grammar({
         ),
         field('body', $.enumerator_list),
       ),
-      optional($.attribute_specifier),
     ),
 
     enumerator_list: $ => seq(
@@ -618,7 +588,6 @@ module.exports = grammar({
 
     struct_specifier: $ => prec.right(seq(
       'struct',
-      optional($.attribute_specifier),
       choice(
         seq(
           field('name', $._type_identifier),
@@ -626,19 +595,6 @@ module.exports = grammar({
         ),
         field('body', $.field_declaration_list),
       ),
-      optional($.attribute_specifier),
-    )),
-
-    union_specifier: $ => prec.right(seq(
-      'union',
-      choice(
-        seq(
-          field('name', $._type_identifier),
-          field('body', optional($.field_declaration_list)),
-        ),
-        field('body', $.field_declaration_list),
-      ),
-      optional($.attribute_specifier),
     )),
 
     field_declaration_list: $ => seq(
@@ -659,7 +615,6 @@ module.exports = grammar({
     field_declaration: $ => seq(
       $._declaration_specifiers,
       optional($._field_declaration_declarator),
-      optional($.attribute_specifier),
       ';',
     ),
     _field_declaration_declarator: $ => commaSep1(seq(
@@ -696,7 +651,6 @@ module.exports = grammar({
         $._declarator,
         $._abstract_declarator,
       ))),
-      repeat($.attribute_specifier),
     ),
 
     // Statements
@@ -789,7 +743,6 @@ module.exports = grammar({
       repeat(choice(
         $._non_case_statement,
         $.declaration,
-        $.type_definition,
       )),
     )),
 
