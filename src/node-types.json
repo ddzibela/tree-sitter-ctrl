@@ -236,6 +236,10 @@
         "named": true
       },
       {
+        "type": "synchonized_statement",
+        "named": true
+      },
+      {
         "type": "try_statement",
         "named": true
       },
@@ -865,6 +869,10 @@
         },
         {
           "type": "switch_statement",
+          "named": true
+        },
+        {
+          "type": "synchonized_statement",
           "named": true
         },
         {
@@ -1622,6 +1630,10 @@
         "types": [
           {
             "type": "compound_statement",
+            "named": true
+          },
+          {
+            "type": "synchonized_statement",
             "named": true
           }
         ]
@@ -2908,6 +2920,25 @@
           }
         ]
       }
+    }
+  },
+  {
+    "type": "synchonized_statement",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "compound_statement",
+          "named": true
+        },
+        {
+          "type": "parenthesized_declarator",
+          "named": true
+        }
+      ]
     }
   },
   {

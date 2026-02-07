@@ -232,14 +232,14 @@ module.exports = grammar({
     function_definition: $ => seq(
       $._declaration_specifiers,
       field('declarator', $._declarator),
-      field('body', $.compound_statement),
+      field('body', choice($.synchonized_statement, $.compound_statement)),
     ),
 
     _old_style_function_definition: $ => seq(
       $._declaration_specifiers,
       field('declarator', alias($._old_style_function_declarator, $.function_declarator)),
       repeat1($.declaration),
-      field('body', $.compound_statement),
+      field('body', choice($.synchonized_statement, $.compound_statement)),
     ),
 
     declaration: $ => seq(
@@ -457,6 +457,12 @@ module.exports = grammar({
       '}',
     ),
 
+    synchonized_statement: $ => seq(
+      'synchronized',
+      $.parenthesized_declarator,
+      $.compound_statement,
+    ),
+
     storage_class_specifier: _ => choice(
       'static',
       'auto',
@@ -669,6 +675,7 @@ module.exports = grammar({
       $.attributed_statement,
       $.labeled_statement,
       $.compound_statement,
+      $.synchonized_statement,
       $.expression_statement,
       $.if_statement,
       $.switch_statement,
