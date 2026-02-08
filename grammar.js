@@ -35,10 +35,10 @@ module.exports = grammar({
 
   conflicts: $ => [
     [$.type_specifier, $._declarator],
-    [$.type_specifier, $._declarator, $.macro_type_specifier],
+    [$.type_specifier, $._declarator, $.expression],
     [$.type_specifier, $.expression],
-    [$.type_specifier, $.expression, $.macro_type_specifier],
-    [$.type_specifier, $.macro_type_specifier],
+    [$.type_specifier, $.expression],
+    [$.type_specifier],
     [$.attributed_statement],
     [$._declaration_modifiers, $.attributed_statement],
     [$.enum_specifier],
@@ -119,7 +119,6 @@ module.exports = grammar({
         $.string_literal,
         $.system_lib_string,
         $.identifier,
-        alias($.preproc_call_expression, $.call_expression),
       )),
       token.immediate(/\r?\n/),
     ),
@@ -259,7 +258,7 @@ module.exports = grammar({
 
     _declaration_specifiers: $ => prec.right(seq(
       repeat($._declaration_modifiers),
-      optional(field('type', $.type_specifier)),
+      field('type', $.type_specifier),
       repeat($._declaration_modifiers),
     )),
 
@@ -478,7 +477,6 @@ module.exports = grammar({
     type_specifier: $ => choice(
       $.struct_specifier,
       $.enum_specifier,
-      $.macro_type_specifier,
       $.primitive_type,
       $._type_identifier,
       $.pointer_type,
@@ -1146,13 +1144,6 @@ module.exports = grammar({
       $.type_specifier,
       ';',
     ),
-
-    macro_type_specifier: $ => prec.dynamic(-1, seq(
-      field('name', $.identifier),
-      '(',
-      field('type', $.type_descriptor),
-      ')',
-    )),
 
     // http://stackoverflow.com/questions/13014947/regex-to-match-a-c-style-multiline-comment/36328890#36328890
     comment: _ => token(choice(
