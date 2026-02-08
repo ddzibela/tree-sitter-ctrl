@@ -30,10 +30,6 @@
         "named": true
       },
       {
-        "type": "attributed_declarator",
-        "named": true
-      },
-      {
         "type": "function_declarator",
         "named": true
       },
@@ -57,10 +53,6 @@
     "subtypes": [
       {
         "type": "array_declarator",
-        "named": true
-      },
-      {
-        "type": "attributed_declarator",
         "named": true
       },
       {
@@ -183,10 +175,6 @@
     "type": "statement",
     "named": true,
     "subtypes": [
-      {
-        "type": "attributed_statement",
-        "named": true
-      },
       {
         "type": "break_statement",
         "named": true
@@ -546,99 +534,6 @@
     }
   },
   {
-    "type": "attribute",
-    "named": true,
-    "fields": {
-      "name": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "identifier",
-            "named": true
-          }
-        ]
-      },
-      "prefix": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "identifier",
-            "named": true
-          }
-        ]
-      }
-    },
-    "children": {
-      "multiple": false,
-      "required": false,
-      "types": [
-        {
-          "type": "argument_list",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "attribute_declaration",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "attribute",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "attributed_declarator",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "_declarator",
-          "named": true
-        },
-        {
-          "type": "_field_declarator",
-          "named": true
-        },
-        {
-          "type": "attribute_declaration",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "attributed_statement",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "attribute_declaration",
-          "named": true
-        },
-        {
-          "type": "statement",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
     "type": "binary_expression",
     "named": true,
     "fields": {
@@ -815,10 +710,6 @@
       "multiple": true,
       "required": false,
       "types": [
-        {
-          "type": "attributed_statement",
-          "named": true
-        },
         {
           "type": "break_statement",
           "named": true
@@ -1137,10 +1028,6 @@
             "named": true
           },
           {
-            "type": "attributed_declarator",
-            "named": true
-          },
-          {
             "type": "function_declarator",
             "named": true
           },
@@ -1177,10 +1064,6 @@
       "multiple": true,
       "required": false,
       "types": [
-        {
-          "type": "attribute_declaration",
-          "named": true
-        },
         {
           "type": "storage_class_specifier",
           "named": true
@@ -1385,10 +1268,6 @@
       "multiple": true,
       "required": false,
       "types": [
-        {
-          "type": "attribute_declaration",
-          "named": true
-        },
         {
           "type": "bitfield_clause",
           "named": true
@@ -1646,7 +1525,7 @@
       },
       "type": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "type_specifier",
@@ -1659,10 +1538,6 @@
       "multiple": true,
       "required": false,
       "types": [
-        {
-          "type": "attribute_declaration",
-          "named": true
-        },
         {
           "type": "declaration",
           "named": true
@@ -1912,10 +1787,6 @@
       "multiple": true,
       "required": false,
       "types": [
-        {
-          "type": "attribute_declaration",
-          "named": true
-        },
         {
           "type": "storage_class_specifier",
           "named": true
@@ -2670,15 +2541,7 @@
         "required": true,
         "types": [
           {
-            "type": "identifier",
-            "named": true
-          },
-          {
             "type": "string_literal",
-            "named": true
-          },
-          {
-            "type": "system_lib_string",
             "named": true
           }
         ]
@@ -2916,10 +2779,6 @@
       "multiple": true,
       "required": false,
       "types": [
-        {
-          "type": "attributed_statement",
-          "named": true
-        },
         {
           "type": "break_statement",
           "named": true
@@ -3334,10 +3193,6 @@
     "named": false
   },
   {
-    "type": "::",
-    "named": false
-  },
-  {
     "type": ";",
     "named": false
   },
@@ -3410,15 +3265,7 @@
     "named": false
   },
   {
-    "type": "[[",
-    "named": false
-  },
-  {
     "type": "]",
-    "named": false
-  },
-  {
-    "type": "]]",
     "named": false
   },
   {
@@ -3597,10 +3444,6 @@
   {
     "type": "synchronized",
     "named": false
-  },
-  {
-    "type": "system_lib_string",
-    "named": true
   },
   {
     "type": "true",

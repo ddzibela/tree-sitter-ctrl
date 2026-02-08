@@ -25,9 +25,10 @@ const PREC = {
   CAST: 12,
   SIZEOF: 13,
   UNARY: 14,
-  CALL: 15,
-  FIELD: 16,
-  SUBSCRIPT: 17,
+  DEFINITION: 15,
+  CALL: 16,
+  FIELD: 17,
+  SUBSCRIPT: 18,
 };
 
 module.exports = grammar({
@@ -39,16 +40,14 @@ module.exports = grammar({
     [$.type_specifier, $.expression],
     [$.type_specifier, $.expression],
     [$.type_specifier],
-    [$.attributed_statement],
-    [$._declaration_modifiers, $.attributed_statement],
     [$.enum_specifier],
     [$.type_specifier, $._old_style_parameter_list],
     [$.parameter_list, $._old_style_parameter_list],
-    [$.function_declarator, $._function_declaration_declarator],
     [$._block_item, $.statement],
     [$._top_level_item, $._top_level_statement],
     [$.type_specifier, $._top_level_expression_statement],
     [$.type_qualifier, $.extension_expression],
+    [$._declarator, $.expression],
   ],
 
   extras: $ => [
@@ -86,7 +85,6 @@ module.exports = grammar({
       alias($._old_style_function_definition, $.function_definition),
       $.declaration,
       $._top_level_statement,
-      $.attributed_statement,
       $._empty_declaration,
       $.preproc_if,
       $.preproc_ifdef,
@@ -101,7 +99,6 @@ module.exports = grammar({
       alias($._old_style_function_definition, $.function_definition),
       $.declaration,
       $.statement,
-      $.attributed_statement,
       $._empty_declaration,
       $.preproc_if,
       $.preproc_ifdef,
@@ -111,15 +108,18 @@ module.exports = grammar({
       $.preproc_call,
     ),
 
-    // Preprocesser
+    // "Preprocesser"
 
     preproc_include: $ => seq(
       preprocessor('uses'),
-      field('path', choice(
-        $.string_literal,
-        $.system_lib_string,
-        $.identifier,
-      )),
+      field('path', $.string_literal),
+      token.immediate(/\r?\n/),
+    ),
+
+    preproc_event: $ => seq(
+      preprocessor('event'),
+      field('name', $.identifier),
+      field('declarator', $._declarator),
       token.immediate(/\r?\n/),
     ),
 
@@ -228,14 +228,14 @@ module.exports = grammar({
 
     // Main Grammar
 
-    function_definition: $ => seq(
-      $._declaration_specifiers,
+    function_definition: $ => prec(PREC.DEFINITION, seq(
+      optional($._declaration_specifiers),
       field('declarator', $._declarator),
       field('body', choice($.synchronized_statement, $.compound_statement)),
-    ),
+    )),
 
     _old_style_function_definition: $ => seq(
-      $._declaration_specifiers,
+      optional($._declaration_specifiers),
       field('declarator', alias($._old_style_function_declarator, $.function_declarator)),
       repeat1($.declaration),
       field('body', choice($.synchronized_statement, $.compound_statement)),
@@ -253,7 +253,6 @@ module.exports = grammar({
     _declaration_modifiers: $ => choice(
       $.storage_class_specifier,
       $.type_qualifier,
-      $.attribute_declaration,
     ),
 
     _declaration_specifiers: $ => prec.right(seq(
@@ -262,18 +261,6 @@ module.exports = grammar({
       repeat($._declaration_modifiers),
     )),
 
-    attribute: $ => seq(
-      optional(seq(field('prefix', $.identifier), '::')),
-      field('name', $.identifier),
-      optional($.argument_list),
-    ),
-
-    attribute_declaration: $ => seq(
-      '[[',
-      commaSep1($.attribute),
-      ']]',
-    ),
-
     declaration_list: $ => seq(
       '{',
       repeat($._block_item),
@@ -281,7 +268,6 @@ module.exports = grammar({
     ),
 
     _declarator: $ => choice(
-      $.attributed_declarator,
       $.pointer_declarator,
       $.function_declarator,
       $.array_declarator,
@@ -290,7 +276,6 @@ module.exports = grammar({
     ),
 
     _declaration_declarator: $ => choice(
-      $.attributed_declarator,
       $.pointer_declarator,
       alias($._function_declaration_declarator, $.function_declarator),
       $.array_declarator,
@@ -299,7 +284,6 @@ module.exports = grammar({
     ),
 
     _field_declarator: $ => choice(
-      alias($.attributed_field_declarator, $.attributed_declarator),
       alias($.pointer_field_declarator, $.pointer_declarator),
       alias($.function_field_declarator, $.function_declarator),
       alias($.array_field_declarator, $.array_declarator),
@@ -308,7 +292,6 @@ module.exports = grammar({
     ),
 
     _type_declarator: $ => choice(
-      alias($.attributed_type_declarator, $.attributed_declarator),
       alias($.pointer_type_declarator, $.pointer_declarator),
       alias($.function_type_declarator, $.function_declarator),
       alias($.array_type_declarator, $.array_declarator),
@@ -344,20 +327,6 @@ module.exports = grammar({
       '(',
       $._abstract_declarator,
       ')',
-    )),
-
-
-    attributed_declarator: $ => prec.right(seq(
-      $._declarator,
-      repeat1($.attribute_declaration),
-    )),
-    attributed_field_declarator: $ => prec.right(seq(
-      $._field_declarator,
-      repeat1($.attribute_declaration),
-    )),
-    attributed_type_declarator: $ => prec.right(seq(
-      $._type_declarator,
-      repeat1($.attribute_declaration),
     )),
 
     pointer_declarator: $ => prec.dynamic(1, prec.right(seq(
@@ -658,18 +627,12 @@ module.exports = grammar({
 
     // Statements
 
-    attributed_statement: $ => seq(
-      repeat1($.attribute_declaration),
-      $.statement,
-    ),
-
     statement: $ => choice(
       $.case_statement,
       $._non_case_statement,
     ),
 
     _non_case_statement: $ => choice(
-      $.attributed_statement,
       $.labeled_statement,
       $.compound_statement,
       $.synchronized_statement,
@@ -688,7 +651,6 @@ module.exports = grammar({
 
     _top_level_statement: $ => choice(
       $.case_statement,
-      $.attributed_statement,
       $.labeled_statement,
       $.compound_statement,
       alias($._top_level_expression_statement, $.expression_statement),
@@ -1119,12 +1081,6 @@ module.exports = grammar({
         /U[0-9a-fA-F]{8}/,
       ),
     ))),
-
-    system_lib_string: _ => token(seq(
-      '<',
-      repeat(choice(/[^>\n]/, '\\>')),
-      '>',
-    )),
 
     true: _ => token(choice('TRUE', 'true')),
     false: _ => token(choice('FALSE', 'false')),
