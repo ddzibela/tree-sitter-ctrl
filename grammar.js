@@ -259,7 +259,7 @@ module.exports = grammar({
 
     _declaration_specifiers: $ => prec.right(seq(
       repeat($._declaration_modifiers),
-      field('type', $.type_specifier),
+      optional(field('type', $.type_specifier)),
       repeat($._declaration_modifiers),
     )),
 
