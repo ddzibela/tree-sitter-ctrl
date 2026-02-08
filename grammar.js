@@ -232,14 +232,14 @@ module.exports = grammar({
     function_definition: $ => seq(
       $._declaration_specifiers,
       field('declarator', $._declarator),
-      field('body', choice($.synchonized_statement, $.compound_statement)),
+      field('body', choice($.synchronized_statement, $.compound_statement)),
     ),
 
     _old_style_function_definition: $ => seq(
       $._declaration_specifiers,
       field('declarator', alias($._old_style_function_declarator, $.function_declarator)),
       repeat1($.declaration),
-      field('body', choice($.synchonized_statement, $.compound_statement)),
+      field('body', choice($.synchronized_statement, $.compound_statement)),
     ),
 
     declaration: $ => seq(
@@ -457,7 +457,7 @@ module.exports = grammar({
       '}',
     ),
 
-    synchonized_statement: $ => seq(
+    synchronized_statement: $ => seq(
       'synchronized',
       $.parenthesized_declarator,
       $.compound_statement,
@@ -465,7 +465,6 @@ module.exports = grammar({
 
     storage_class_specifier: _ => choice(
       'static',
-      'auto',
       'public',
       'private',
       'protected',
@@ -474,7 +473,6 @@ module.exports = grammar({
     type_qualifier: $ => choice(
       'const',
       'global',
-      'synchronized',
     ),
 
     type_specifier: $ => choice(
@@ -516,6 +514,7 @@ module.exports = grammar({
       'unsigned',
       'ulong',
       'va_list',
+      'function_ptr',
       //WinCC OA array types
       ...['', 'dyn_'].map(x => '${x}dyn_anytype'),
       ...['', 'dyn_'].map(x => '${x}dyn_atime'),
@@ -675,7 +674,7 @@ module.exports = grammar({
       $.attributed_statement,
       $.labeled_statement,
       $.compound_statement,
-      $.synchonized_statement,
+      $.synchronized_statement,
       $.expression_statement,
       $.if_statement,
       $.switch_statement,
