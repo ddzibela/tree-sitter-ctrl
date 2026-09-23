@@ -44,6 +44,10 @@
       {
         "type": "pointer_declarator",
         "named": true
+      },
+      {
+        "type": "reference_declarator",
+        "named": true
       }
     ]
   },
@@ -1045,6 +1049,10 @@
           },
           {
             "type": "pointer_declarator",
+            "named": true
+          },
+          {
+            "type": "reference_declarator",
             "named": true
           }
         ]
@@ -2558,6 +2566,21 @@
       "types": [
         {
           "type": "identifier",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "reference_declarator",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "_declarator",
           "named": true
         }
       ]

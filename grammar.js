@@ -48,6 +48,7 @@ module.exports = grammar({
     [$.type_specifier, $._top_level_expression_statement],
     [$.type_qualifier, $.extension_expression],
     [$._declarator, $.expression],
+    [$.expression, $._declarator, $.type_specifier],
   ],
 
   extras: $ => [
@@ -268,6 +269,7 @@ module.exports = grammar({
     ),
 
     _declarator: $ => choice(
+      $.reference_declarator,
       $.pointer_declarator,
       $.function_declarator,
       $.array_declarator,
@@ -276,6 +278,7 @@ module.exports = grammar({
     ),
 
     _declaration_declarator: $ => choice(
+      $.reference_declarator,
       $.pointer_declarator,
       alias($._function_declaration_declarator, $.function_declarator),
       $.array_declarator,
@@ -418,6 +421,8 @@ module.exports = grammar({
       '=',
       field('value', choice($.initializer_list, $.expression)),
     ),
+
+    reference_declarator: $ => prec.dynamic(1, prec.right(seq(choice('&', '&&'), $._declarator))),
 
     compound_statement: $ => seq(
       '{',

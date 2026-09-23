@@ -3000,6 +3000,10 @@
       "members": [
         {
           "type": "SYMBOL",
+          "name": "reference_declarator"
+        },
+        {
+          "type": "SYMBOL",
           "name": "pointer_declarator"
         },
         {
@@ -3023,6 +3027,10 @@
     "_declaration_declarator": {
       "type": "CHOICE",
       "members": [
+        {
+          "type": "SYMBOL",
+          "name": "reference_declarator"
+        },
         {
           "type": "SYMBOL",
           "name": "pointer_declarator"
@@ -3896,6 +3904,36 @@
           }
         }
       ]
+    },
+    "reference_declarator": {
+      "type": "PREC_DYNAMIC",
+      "value": 1,
+      "content": {
+        "type": "PREC_RIGHT",
+        "value": 0,
+        "content": {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "STRING",
+                  "value": "&"
+                },
+                {
+                  "type": "STRING",
+                  "value": "&&"
+                }
+              ]
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_declarator"
+            }
+          ]
+        }
+      }
     },
     "compound_statement": {
       "type": "SEQ",
@@ -8173,6 +8211,11 @@
     [
       "_declarator",
       "expression"
+    ],
+    [
+      "expression",
+      "_declarator",
+      "type_specifier"
     ]
   ],
   "precedences": [],
