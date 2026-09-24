@@ -245,7 +245,7 @@ module.exports = grammar({
     declaration: $ => seq(
       $._declaration_specifiers,
       commaSep1(field('declarator', choice(
-        $._declaration_declarator,
+        $._declarator,
         $.init_declarator,
       ))),
       ';',
@@ -272,15 +272,6 @@ module.exports = grammar({
       $.reference_declarator,
       $.pointer_declarator,
       $.function_declarator,
-      $.array_declarator,
-      $.parenthesized_declarator,
-      $.identifier,
-    ),
-
-    _declaration_declarator: $ => choice(
-      $.reference_declarator,
-      $.pointer_declarator,
-      alias($._function_declaration_declarator, $.function_declarator),
       $.array_declarator,
       $.parenthesized_declarator,
       $.identifier,
@@ -363,12 +354,6 @@ module.exports = grammar({
       ),
     ),
 
-    _function_declaration_declarator: $ => prec.right(1,
-      seq(
-        field('declarator', $._declarator),
-        field('parameters', $.parameter_list),
-      )),
-
     function_field_declarator: $ => prec(1, seq(
       field('declarator', $._field_declarator),
       field('parameters', $.parameter_list),
@@ -422,7 +407,7 @@ module.exports = grammar({
       field('value', choice($.initializer_list, $.expression)),
     ),
 
-    reference_declarator: $ => prec.dynamic(1, prec.right(seq(choice('&', '&&'), $._declarator))),
+    reference_declarator: $ => prec.dynamic(1, prec.right(seq('&', $._declarator))),
 
     compound_statement: $ => seq(
       '{',
@@ -611,11 +596,15 @@ module.exports = grammar({
     parameter_list: $ => seq(
       '(',
       choice(
-        commaSep(choice($.parameter_declaration, $.variadic_parameter)),
+        commaSep(choice(
+          $.parameter_declaration,
+          $.variadic_parameter,
+          $.optional_parameter_declaration)),
         $.compound_statement,
       ),
       ')',
     ),
+
     _old_style_parameter_list: $ => seq(
       '(',
       commaSep(choice($.identifier, $.variadic_parameter)),
@@ -628,6 +617,13 @@ module.exports = grammar({
         $._declarator,
         $._abstract_declarator,
       ))),
+    ),
+
+    optional_parameter_declaration: $ => seq(
+      $._declaration_specifiers,
+      field('declarator', optional(choice($._declarator, $._abstract_declarator))),
+      '=',
+      field('default_value', $.expression),
     ),
 
     // Statements
