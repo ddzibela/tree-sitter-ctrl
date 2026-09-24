@@ -87,12 +87,7 @@ module.exports = grammar({
       $.declaration,
       $._top_level_statement,
       $._empty_declaration,
-      $.preproc_if,
-      $.preproc_ifdef,
       $.preproc_include,
-      $.preproc_def,
-      $.preproc_function_def,
-      $.preproc_call,
     ),
 
     _block_item: $ => choice(
@@ -101,15 +96,9 @@ module.exports = grammar({
       $.declaration,
       $.statement,
       $._empty_declaration,
-      $.preproc_if,
-      $.preproc_ifdef,
-      $.preproc_include,
-      $.preproc_def,
-      $.preproc_function_def,
-      $.preproc_call,
     ),
 
-    // "Preprocesser"
+    // "Preprocessor"
 
     preproc_include: $ => seq(
       preprocessor('uses'),
@@ -119,113 +108,9 @@ module.exports = grammar({
 
     preproc_event: $ => seq(
       preprocessor('event'),
-      field('name', $.identifier),
       field('declarator', $._declarator),
       token.immediate(/\r?\n/),
     ),
-
-    preproc_def: $ => seq(
-      preprocessor('define'),
-      field('name', $.identifier),
-      field('value', optional($.preproc_arg)),
-      token.immediate(/\r?\n/),
-    ),
-
-    preproc_function_def: $ => seq(
-      preprocessor('define'),
-      field('name', $.identifier),
-      field('parameters', $.preproc_params),
-      field('value', optional($.preproc_arg)),
-      token.immediate(/\r?\n/),
-    ),
-
-    preproc_params: $ => seq(
-      token.immediate('('), commaSep(choice($.identifier, '...')), ')',
-    ),
-
-    preproc_call: $ => seq(
-      field('directive', $.preproc_directive),
-      field('argument', optional($.preproc_arg)),
-      token.immediate(/\r?\n/),
-    ),
-
-    ...preprocIf('', $ => $._block_item),
-    ...preprocIf('_in_field_declaration_list', $ => $._field_declaration_list_item),
-    ...preprocIf('_in_enumerator_list', $ => seq($.enumerator, ',')),
-    ...preprocIf('_in_enumerator_list_no_comma', $ => $.enumerator, -1),
-
-    preproc_arg: _ => token(prec(-1, /\S([^/\n]|\/[^*]|\\\r?\n)*/)),
-    preproc_directive: _ => /#[ \t]*[a-zA-Z0-9]\w*/,
-
-    _preproc_expression: $ => choice(
-      $.identifier,
-      alias($.preproc_call_expression, $.call_expression),
-      $.number_literal,
-      $.char_literal,
-      $.preproc_defined,
-      alias($.preproc_unary_expression, $.unary_expression),
-      alias($.preproc_binary_expression, $.binary_expression),
-      alias($.preproc_parenthesized_expression, $.parenthesized_expression),
-    ),
-
-    preproc_parenthesized_expression: $ => seq(
-      '(',
-      $._preproc_expression,
-      ')',
-    ),
-
-    preproc_defined: $ => choice(
-      prec(PREC.CALL, seq('defined', '(', $.identifier, ')')),
-      seq('defined', $.identifier),
-    ),
-
-    preproc_unary_expression: $ => prec.left(PREC.UNARY, seq(
-      field('operator', choice('!', '~', '-', '+')),
-      field('argument', $._preproc_expression),
-    )),
-
-    preproc_call_expression: $ => prec(PREC.CALL, seq(
-      field('function', $.identifier),
-      field('arguments', alias($.preproc_argument_list, $.argument_list)),
-    )),
-
-    preproc_argument_list: $ => seq(
-      '(',
-      commaSep($._preproc_expression),
-      ')',
-    ),
-
-    preproc_binary_expression: $ => {
-      const table = [
-        ['+', PREC.ADD],
-        ['-', PREC.ADD],
-        ['*', PREC.MULTIPLY],
-        ['/', PREC.MULTIPLY],
-        ['%', PREC.MULTIPLY],
-        ['||', PREC.LOGICAL_OR],
-        ['&&', PREC.LOGICAL_AND],
-        ['|', PREC.INCLUSIVE_OR],
-        ['^', PREC.EXCLUSIVE_OR],
-        ['&', PREC.BITWISE_AND],
-        ['==', PREC.EQUAL],
-        ['!=', PREC.EQUAL],
-        ['>', PREC.RELATIONAL],
-        ['>=', PREC.RELATIONAL],
-        ['<=', PREC.RELATIONAL],
-        ['<', PREC.RELATIONAL],
-        ['<<', PREC.SHIFT],
-        ['>>', PREC.SHIFT],
-      ];
-
-      return choice(...table.map(([operator, precedence]) => {
-        return prec.left(precedence, seq(
-          field('left', $._preproc_expression),
-          // @ts-ignore
-          field('operator', operator),
-          field('right', $._preproc_expression),
-        ));
-      }));
-    },
 
     // Main Grammar
 
@@ -347,10 +232,7 @@ module.exports = grammar({
       seq(
         field('declarator', $._declarator),
         field('parameters', $.parameter_list),
-        repeat(choice(
-          $.identifier,
-          alias($.preproc_call_expression, $.call_expression),
-        )),
+        repeat($.identifier),
       ),
     ),
 
@@ -531,20 +413,8 @@ module.exports = grammar({
 
     enumerator_list: $ => seq(
       '{',
-      repeat(choice(
-        seq($.enumerator, ','),
-        alias($.preproc_if_in_enumerator_list, $.preproc_if),
-        alias($.preproc_ifdef_in_enumerator_list, $.preproc_ifdef),
-        seq($.preproc_call, ','),
-      )),
-      optional(seq(
-        choice(
-          $.enumerator,
-          alias($.preproc_if_in_enumerator_list_no_comma, $.preproc_if),
-          alias($.preproc_ifdef_in_enumerator_list_no_comma, $.preproc_ifdef),
-          $.preproc_call,
-        ),
-      )),
+      repeat(seq($.enumerator, ',')),
+      optional($.enumerator),
       '}',
     ),
 
@@ -570,6 +440,7 @@ module.exports = grammar({
       //$.constructor_or_destructor_declaration,
       //$.constructor_or_destructor_definition
       //$.friend_declaration,
+      $.preproc_event,
     ),
 
     field_declaration: $ => seq(
@@ -1110,71 +981,6 @@ module.exports = grammar({
 });
 
 /**
- *
- * @param {string} suffix
- *
- * @param {RuleBuilder<string>} content
- *
- * @param {number} precedence
- *
- * @returns {RuleBuilders<string, string>}
- */
-function preprocIf(suffix, content, precedence = 0) {
-  /**
-   *
-   * @param {GrammarSymbols<string>} $
-   *
-   * @returns {ChoiceRule}
-   */
-  function alternativeBlock($) {
-    return choice(
-      suffix ? alias($['preproc_else' + suffix], $.preproc_else) : $.preproc_else,
-      suffix ? alias($['preproc_elif' + suffix], $.preproc_elif) : $.preproc_elif,
-      suffix ? alias($['preproc_elifdef' + suffix], $.preproc_elifdef) : $.preproc_elifdef,
-    );
-  }
-
-  return {
-    ['preproc_if' + suffix]: $ => prec(precedence, seq(
-      preprocessor('if'),
-      field('condition', $._preproc_expression),
-      '\n',
-      repeat(content($)),
-      field('alternative', optional(alternativeBlock($))),
-      preprocessor('endif'),
-    )),
-
-    ['preproc_ifdef' + suffix]: $ => prec(precedence, seq(
-      choice(preprocessor('ifdef'), preprocessor('ifndef')),
-      field('name', $.identifier),
-      repeat(content($)),
-      field('alternative', optional(alternativeBlock($))),
-      preprocessor('endif'),
-    )),
-
-    ['preproc_else' + suffix]: $ => prec(precedence, seq(
-      preprocessor('else'),
-      repeat(content($)),
-    )),
-
-    ['preproc_elif' + suffix]: $ => prec(precedence, seq(
-      preprocessor('elif'),
-      field('condition', $._preproc_expression),
-      '\n',
-      repeat(content($)),
-      field('alternative', optional(alternativeBlock($))),
-    )),
-
-    ['preproc_elifdef' + suffix]: $ => prec(precedence, seq(
-      choice(preprocessor('elifdef'), preprocessor('elifndef')),
-      field('name', $.identifier),
-      repeat(content($)),
-      field('alternative', optional(alternativeBlock($))),
-    )),
-  };
-}
-
-/**
  * Creates a preprocessor regex rule
  *
  * @param {RegExp | Rule | string} command
@@ -1208,7 +1014,6 @@ function commaSep1(rule) {
 }
 
 module.exports.PREC = PREC;
-module.exports.preprocIf = preprocIf;
 module.exports.preprocessor = preprocessor;
 module.exports.commaSep = commaSep;
 module.exports.commaSep1 = commaSep1;
