@@ -567,24 +567,19 @@ module.exports = grammar({
 
     _field_declaration_list_item: $ => choice(
       $.field_declaration,
-      $.preproc_def,
-      $.preproc_function_def,
-      $.preproc_call,
-      alias($.preproc_if_in_field_declaration_list, $.preproc_if),
-      alias($.preproc_ifdef_in_field_declaration_list, $.preproc_ifdef),
+      //$.constructor_or_destructor_declaration,
+      //$.constructor_or_destructor_definition
+      //$.friend_declaration,
     ),
 
     field_declaration: $ => seq(
       $._declaration_specifiers,
-      optional($._field_declaration_declarator),
+      commaSep(seq(
+        field('declarator', $._field_declarator),
+        optional(seq('=', field('default_value', choice($.expression, $.initializer_list))))
+      )),
       ';',
     ),
-    _field_declaration_declarator: $ => commaSep1(seq(
-      field('declarator', $._field_declarator),
-      optional($.bitfield_clause),
-    )),
-
-    bitfield_clause: $ => seq(':', $.expression),
 
     enumerator: $ => seq(
       field('name', $.identifier),
