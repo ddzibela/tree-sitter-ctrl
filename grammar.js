@@ -317,6 +317,7 @@ module.exports = grammar({
 
     type_specifier: $ => choice(
       $.struct_specifier,
+      $.class_specifier,
       $.enum_specifier,
       $.primitive_type,
       $._type_identifier,
@@ -418,11 +419,29 @@ module.exports = grammar({
       '}',
     ),
 
+    base_class_clause: $ => seq(
+      ':',
+      $._type_identifier,
+    ),
+
     struct_specifier: $ => prec.right(seq(
       'struct',
       choice(
         seq(
           field('name', $._type_identifier),
+          field('base_class', optional($.base_class_clause)),
+          field('body', optional($.field_declaration_list)),
+        ),
+        field('body', $.field_declaration_list),
+      ),
+    )),
+
+    class_specifier: $ => prec.right(seq(
+      'class',
+      choice(
+        seq(
+          field('name', $._type_identifier),
+          field('base_class', optional($.base_class_clause)),
           field('body', optional($.field_declaration_list)),
         ),
         field('body', $.field_declaration_list),
@@ -439,8 +458,12 @@ module.exports = grammar({
       $.field_declaration,
       //$.constructor_or_destructor_declaration,
       //$.constructor_or_destructor_definition
-      //$.friend_declaration,
+      $.friend_declaration,
       $.preproc_event,
+    ),
+
+    friend_declaration: $ => seq(
+      'friend', $._type_identifier, ';',
     ),
 
     field_declaration: $ => seq(
@@ -545,10 +568,7 @@ module.exports = grammar({
     ),
 
     expression_statement: $ => seq(
-      optional(choice(
-        $.expression,
-        $.comma_expression,
-      )),
+      $.expression,
       ';',
     ),
 
@@ -600,19 +620,20 @@ module.exports = grammar({
       ')',
       field('body', $.statement),
     ),
+
     _for_statement_body: $ => seq(
       choice(
         field('initializer', $.declaration),
-        seq(field('initializer', optional(choice($.expression, $.comma_expression))), ';'),
+        seq(field('initializer', optional($.expression)), ';'),
       ),
-      field('condition', optional(choice($.expression, $.comma_expression))),
+      field('condition', optional($.expression)),
       ';',
-      field('update', optional(choice($.expression, $.comma_expression))),
+      field('update', optional($.expression)),
     ),
 
     return_statement: $ => seq(
       'return',
-      optional(choice($.expression, $.comma_expression)),
+      optional($.expression),
       ';',
     ),
 
@@ -638,7 +659,6 @@ module.exports = grammar({
 
     catch_clause: $ => seq(
       'catch',
-      field('filter', $.parenthesized_expression),
       field('body', $.compound_statement),
     ),
 
@@ -662,7 +682,6 @@ module.exports = grammar({
       $.cast_expression,
       $.pointer_expression,
       $.sizeof_expression,
-      $.generic_expression,
       $.subscript_expression,
       $.call_expression,
       $.field_expression,
@@ -683,16 +702,10 @@ module.exports = grammar({
       $.concatenated_string,
     )),
 
-    comma_expression: $ => seq(
-      field('left', $.expression),
-      ',',
-      field('right', choice($.expression, $.comma_expression)),
-    ),
-
     conditional_expression: $ => prec.right(PREC.CONDITIONAL, seq(
       field('condition', $.expression),
       '?',
-      optional(field('consequence', choice($.expression, $.comma_expression))),
+      optional(field('consequence', $.expression)),
       ':',
       field('alternative', $.expression),
     )),
@@ -797,15 +810,6 @@ module.exports = grammar({
       ),
     )),
 
-    generic_expression: $ => prec(PREC.CALL, seq(
-      '_Generic',
-      '(',
-      $.expression,
-      ',',
-      commaSep1(seq($.type_descriptor, ':', $.expression)),
-      ')',
-    )),
-
     subscript_expression: $ => prec(PREC.SUBSCRIPT, seq(
       field('argument', $.expression),
       '[',
@@ -840,7 +844,7 @@ module.exports = grammar({
 
     parenthesized_expression: $ => seq(
       '(',
-      choice($.expression, $.comma_expression, $.compound_statement),
+      choice($.expression, $.compound_statement),
       ')',
     ),
 
