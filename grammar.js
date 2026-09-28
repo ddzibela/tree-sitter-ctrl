@@ -654,7 +654,8 @@ module.exports = grammar({
     try_statement: $ => seq(
       'try',
       field('body', $.compound_statement),
-      choice($.catch_clause, $.finally_clause),
+      $.catch_clause,
+      optional($.finally_clause),
     ),
 
     catch_clause: $ => seq(
