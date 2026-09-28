@@ -9,7 +9,9 @@
       "file-types": [
         "ctl"
       ],
-      "injection-regex": "^ctrl$",
+      "highlights": "queries/highlights.scm",
+      "tags": "queries/tags.scm",
+      "injection-regex": "^ctl$",
       "class-name": "TreeSitterCtrl"
     }
   ],
@@ -28,10 +30,10 @@
   },
   "bindings": {
     "c": true,
-    "go": true,
+    "go": false,
     "node": true,
     "python": true,
-    "rust": true,
+    "rust": false,
     "swift": true,
     "zig": false
   }
