@@ -38,7 +38,6 @@ module.exports = grammar({
     [$.type_specifier, $._declarator],
     [$.type_specifier, $._declarator, $.expression],
     [$.type_specifier, $.expression],
-    [$.type_specifier, $.expression],
     [$.type_specifier],
     [$.enum_specifier],
     [$.type_specifier, $._old_style_parameter_list],
@@ -71,7 +70,6 @@ module.exports = grammar({
     $.type_specifier,
     $._declarator,
     $._field_declarator,
-    $._type_declarator,
     $._abstract_declarator,
   ],
 
@@ -147,12 +145,6 @@ module.exports = grammar({
       repeat($._declaration_modifiers),
     )),
 
-    declaration_list: $ => seq(
-      '{',
-      repeat($._block_item),
-      '}',
-    ),
-
     _declarator: $ => choice(
       $.reference_declarator,
       $.pointer_declarator,
@@ -168,16 +160,6 @@ module.exports = grammar({
       alias($.array_field_declarator, $.array_declarator),
       alias($.parenthesized_field_declarator, $.parenthesized_declarator),
       $._field_identifier,
-    ),
-
-    _type_declarator: $ => choice(
-      alias($.pointer_type_declarator, $.pointer_declarator),
-      alias($.function_type_declarator, $.function_declarator),
-      alias($.array_type_declarator, $.array_declarator),
-      alias($.parenthesized_type_declarator, $.parenthesized_declarator),
-      $._type_identifier,
-      alias(choice('signed', 'unsigned', 'long', 'short'), $.primitive_type),
-      $.primitive_type,
     ),
 
     _abstract_declarator: $ => choice(
@@ -197,11 +179,6 @@ module.exports = grammar({
       $._field_declarator,
       ')',
     )),
-    parenthesized_type_declarator: $ => prec.dynamic(PREC.PAREN_DECLARATOR, seq(
-      '(',
-      $._type_declarator,
-      ')',
-    )),
     abstract_parenthesized_declarator: $ => prec(1, seq(
       '(',
       $._abstract_declarator,
@@ -218,11 +195,6 @@ module.exports = grammar({
       repeat($.type_qualifier),
       field('declarator', $._field_declarator),
     ))),
-    pointer_type_declarator: $ => prec.dynamic(1, prec.right(seq(
-      '*',
-      repeat($.type_qualifier),
-      field('declarator', $._type_declarator),
-    ))),
     abstract_pointer_declarator: $ => prec.dynamic(1, prec.right(seq('*',
       repeat($.type_qualifier),
       field('declarator', optional($._abstract_declarator)),
@@ -238,10 +210,6 @@ module.exports = grammar({
 
     function_field_declarator: $ => prec(1, seq(
       field('declarator', $._field_declarator),
-      field('parameters', $.parameter_list),
-    )),
-    function_type_declarator: $ => prec(1, seq(
-      field('declarator', $._type_declarator),
       field('parameters', $.parameter_list),
     )),
     abstract_function_declarator: $ => prec(1, seq(
@@ -263,13 +231,6 @@ module.exports = grammar({
     )),
     array_field_declarator: $ => prec(1, seq(
       field('declarator', $._field_declarator),
-      '[',
-      repeat(choice($.type_qualifier, 'static')),
-      field('size', optional(choice($.expression, '*'))),
-      ']',
-    )),
-    array_type_declarator: $ => prec(1, seq(
-      field('declarator', $._type_declarator),
       '[',
       repeat(choice($.type_qualifier, 'static')),
       field('size', optional(choice($.expression, '*'))),
@@ -322,6 +283,7 @@ module.exports = grammar({
       $.primitive_type,
       $._type_identifier,
       $.pointer_type,
+      $.shape_type,
     ),
 
     primitive_type: _ => token(choice(
@@ -338,10 +300,9 @@ module.exports = grammar({
       'bit64',
       'blob',
       'dbCommand',
-      'dbCinnection',
+      'dbConnection',
       'dbRecordset',
       'dpIdentifier',
-      'enum',
       'errClass',
       'file',
       'idispatch',
@@ -356,24 +317,24 @@ module.exports = grammar({
       'va_list',
       'function_ptr',
       //WinCC OA array types
-      ...['', 'dyn_'].map(x => '${x}dyn_anytype'),
-      ...['', 'dyn_'].map(x => '${x}dyn_atime'),
-      ...['', 'dyn_'].map(x => '${x}dyn_bit32'),
-      ...['', 'dyn_'].map(x => '${x}dyn_bit64'),
-      ...['', 'dyn_'].map(x => '${x}dyn_blob'),
-      ...['', 'dyn_'].map(x => '${x}dyn_bool'),
-      ...['', 'dyn_'].map(x => '${x}dyn_char'),
-      ...['', 'dyn_'].map(x => '${x}dyn_errClass'),
-      ...['', 'dyn_'].map(x => '${x}dyn_float'),
-      ...['', 'dyn_'].map(x => '${x}dyn_int'),
-      ...['', 'dyn_'].map(x => '${x}dyn_langString'),
-      ...['', 'dyn_'].map(x => '${x}dyn_long'),
-      ...['', 'dyn_'].map(x => '${x}dyn_mapping'),
-      ...['', 'dyn_'].map(x => '${x}dyn_mixed'),
-      ...['', 'dyn_'].map(x => '${x}dyn_string'),
-      ...['', 'dyn_'].map(x => '${x}dyn_time'),
-      ...['', 'dyn_'].map(x => '${x}dyn_uint'),
-      ...['', 'dyn_'].map(x => '${x}dyn_ulong'),
+      ...['', 'dyn_'].map(x => `${x}dyn_anytype`),
+      ...['', 'dyn_'].map(x => `${x}dyn_atime`),
+      ...['', 'dyn_'].map(x => `${x}dyn_bit32`),
+      ...['', 'dyn_'].map(x => `${x}dyn_bit64`),
+      ...['', 'dyn_'].map(x => `${x}dyn_blob`),
+      ...['', 'dyn_'].map(x => `${x}dyn_bool`),
+      ...['', 'dyn_'].map(x => `${x}dyn_char`),
+      ...['', 'dyn_'].map(x => `${x}dyn_errClass`),
+      ...['', 'dyn_'].map(x => `${x}dyn_float`),
+      ...['', 'dyn_'].map(x => `${x}dyn_int`),
+      ...['', 'dyn_'].map(x => `${x}dyn_langString`),
+      ...['', 'dyn_'].map(x => `${x}dyn_long`),
+      ...['', 'dyn_'].map(x => `${x}dyn_mapping`),
+      ...['', 'dyn_'].map(x => `${x}dyn_mixed`),
+      ...['', 'dyn_'].map(x => `${x}dyn_string`),
+      ...['', 'dyn_'].map(x => `${x}dyn_time`),
+      ...['', 'dyn_'].map(x => `${x}dyn_uint`),
+      ...['', 'dyn_'].map(x => `${x}dyn_ulong`),
     )),
 
     pointer_type: $ => seq(
@@ -395,7 +356,7 @@ module.exports = grammar({
     shape_type: $ => seq(
       choice(
         'shape',
-        ...['', 'dyn_'].map(x => '${x}dyn_shape'),
+        ...['', 'dyn_'].map(x => `${x}dyn_shape`),
       ),
       field('type_parameter', $._string)
     ),
