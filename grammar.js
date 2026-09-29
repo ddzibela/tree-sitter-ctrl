@@ -338,12 +338,13 @@ module.exports = grammar({
     )),
 
     pointer_type: $ => seq(
-      choice(
-        'shape',
-        'class_ptr',
-        'shared_ptr',
-        'vector'
-      ),
+      field('pointer_type_specifier',
+        choice(
+          'shape',
+          'class_ptr',
+          'shared_ptr',
+          'vector'
+        )),
       field('type_parameter', $.pointer_type_parameter)
     ),
 

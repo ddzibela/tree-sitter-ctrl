@@ -1351,25 +1351,29 @@
       "type": "SEQ",
       "members": [
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "STRING",
-              "value": "shape"
-            },
-            {
-              "type": "STRING",
-              "value": "class_ptr"
-            },
-            {
-              "type": "STRING",
-              "value": "shared_ptr"
-            },
-            {
-              "type": "STRING",
-              "value": "vector"
-            }
-          ]
+          "type": "FIELD",
+          "name": "pointer_type_specifier",
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "STRING",
+                "value": "shape"
+              },
+              {
+                "type": "STRING",
+                "value": "class_ptr"
+              },
+              {
+                "type": "STRING",
+                "value": "shared_ptr"
+              },
+              {
+                "type": "STRING",
+                "value": "vector"
+              }
+            ]
+          }
         },
         {
           "type": "FIELD",

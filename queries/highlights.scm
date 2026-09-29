@@ -6,7 +6,6 @@
 [
   "break"
   "case"
-  "const"
   "continue"
   "default"
   "do"
@@ -15,7 +14,6 @@
   "for"
   "if"
   "return"
-  "static"
   "struct"
   "class"
   "switch"
@@ -34,25 +32,62 @@
   (preproc_event)
 ] @keyword
 
-"--" @operator
-"-" @operator
-"-=" @operator
-"->" @operator
-"=" @operator
-"!=" @operator
-"*" @operator
-"&" @operator
-"&&" @operator
-"+" @operator
-"++" @operator
-"+=" @operator
-"<" @operator
-"==" @operator
-">" @operator
-"||" @operator
+[
+  "="
+  "-"
+  "*"
+  "/"
+  "+"
+  "%"
+  "~"
+  "|"
+  "&"
+  "^"
+  "<<"
+  ">>"
+  "->"
+  "<"
+  "<="
+  ">="
+  ">"
+  "=="
+  "!="
+  "!"
+  "&&"
+  "||"
+  "-="
+  "+="
+  "*="
+  "/="
+  "%="
+  "|="
+  "&="
+  "^="
+  ">>="
+  "<<="
+  "--"
+  "++"
+] @operator
 
 "." @delimiter
 ";" @delimiter
+
+[
+  (true)
+  (false)
+] @boolean
+
+(conditional_expression
+  [
+    "?"
+    ":"
+  ] @keyword.conditional.ternary)
+
+(enumerator
+  name: (identifier) @constant)
+
+(case_statement
+  value: (identifier) @constant)
 
 (string_literal) @string
 
@@ -64,7 +99,11 @@
 (field_identifier) @property
 (statement_identifier) @label
 (type_identifier) @type
+(type_descriptor) @type
 (primitive_type) @type
+(pointer_type
+  pointer_type_specifier: _ @type)
+(storage_class_specifier) @keyword
 
 (call_expression
   function: (identifier) @function)

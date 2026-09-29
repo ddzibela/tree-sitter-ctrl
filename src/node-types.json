@@ -1899,6 +1899,28 @@
     "type": "pointer_type",
     "named": true,
     "fields": {
+      "pointer_type_specifier": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "class_ptr",
+            "named": false
+          },
+          {
+            "type": "shape",
+            "named": false
+          },
+          {
+            "type": "shared_ptr",
+            "named": false
+          },
+          {
+            "type": "vector",
+            "named": false
+          }
+        ]
+      },
       "type_parameter": {
         "multiple": false,
         "required": true,
