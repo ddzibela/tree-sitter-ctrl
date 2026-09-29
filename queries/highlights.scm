@@ -57,6 +57,7 @@
 (string_literal) @string
 
 (null) @constant
+(dollar_parameter) @constant
 (number_literal) @number
 (char_literal) @number
 

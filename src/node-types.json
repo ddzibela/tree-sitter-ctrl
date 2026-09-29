@@ -114,6 +114,10 @@
         "named": true
       },
       {
+        "type": "dollar_parameter",
+        "named": true
+      },
+      {
         "type": "extension_expression",
         "named": true
       },
@@ -2696,6 +2700,10 @@
   {
     "type": "do",
     "named": false
+  },
+  {
+    "type": "dollar_parameter",
+    "named": true
   },
   {
     "type": "dyn_dyn_shape",

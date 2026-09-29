@@ -657,7 +657,10 @@ module.exports = grammar({
       $.char_literal,
       $.parenthesized_expression,
       $.extension_expression,
+      $.dollar_parameter,
     ),
+
+    dollar_parameter: _ => token(seq('$', choice(/[0-9]+/, /[a-zA-Z_][a-zA-Z0-9_]*/))),
 
     _string: $ => prec.left(choice(
       $.string_literal,
