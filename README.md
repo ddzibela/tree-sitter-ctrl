@@ -1,5 +1,7 @@
 # tree-sitter-ctrl
 
+[![CI](https://github.com/ddzibela/tree-sitter-ctrl/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/ddzibela/tree-sitter-ctrl/actions/workflows/ci.yml)
+
 ## Third party acknowledgements
 
 [WinCC OA documentation](https://www.winccoa.com/documentation/WinCCOA/latest/en_US/index.html)

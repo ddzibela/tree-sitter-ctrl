@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Has to match the version that generated src/, otherwise the check below fails
+  TREE_SITTER_CLI_VERSION: 0.26.9
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --global --allow-scripts=tree-sitter-cli "tree-sitter-cli@$TREE_SITTER_CLI_VERSION"
+      - name: Check that the generated parser is up to date
+        run: |
+          tree-sitter generate
+          git diff --exit-code --stat -- src
+      - name: Run corpus and highlight tests
+        run: tree-sitter test
+
+  build:
+    name: Build (${{ matrix.target }})
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux-x64, os: ubuntu-latest, lib: ctrl.so }
+          - { target: linux-arm64, os: ubuntu-24.04-arm, lib: ctrl.so }
+          - { target: macos-arm64, os: macos-latest, lib: ctrl.dylib }
+          - { target: macos-x64, os: macos-15-intel, lib: ctrl.dylib }
+          - { target: windows-x64, os: windows-latest, lib: ctrl.dll }
+    env:
+      PACKAGE: tree-sitter-ctrl-${{ matrix.target }}
+      LIB: ${{ matrix.lib }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --global --allow-scripts=tree-sitter-cli "tree-sitter-cli@$TREE_SITTER_CLI_VERSION"
+      - name: Build the parser
+        run: |
+          mkdir "$PACKAGE"
+          tree-sitter build --output "$PACKAGE/$LIB"
+      - name: Check that the parser loads
+        run: tree-sitter parse --quiet --lib-path "$PACKAGE/$LIB" --lang-name ctrl test/highlight/const.ctl
+      - name: Package the parser and queries
+        run: |
+          cp -r queries LICENSE.md "$PACKAGE/"
+          tar -czf "$PACKAGE.tar.gz" "$PACKAGE"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.PACKAGE }}
+          path: ${{ env.PACKAGE }}.tar.gz
+          if-no-files-found: error
+
+  build-wasm:
+    name: Build (wasm, source)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --global --allow-scripts=tree-sitter-cli "tree-sitter-cli@$TREE_SITTER_CLI_VERSION"
+      - run: tree-sitter build --wasm --output tree-sitter-ctrl.wasm
+      - run: git archive --prefix=tree-sitter-ctrl/ --output=tree-sitter-ctrl-source.tar.gz HEAD
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tree-sitter-ctrl-wasm-source
+          path: |
+            tree-sitter-ctrl.wasm
+            tree-sitter-ctrl-source.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [build, build-wasm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches the version in tree-sitter.json
+        run: |
+          version="$(jq -r .metadata.version tree-sitter.json)"
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in tree-sitter.json"
+            exit 1
+          fi
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum -- * > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes -- *
