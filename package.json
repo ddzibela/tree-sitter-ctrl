@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "WinCC OA control language",
   "repository": "https://github.com/ddzibela/tree-sitter-ctrl",
-  "license": "MIT",
+  "license": "MIT AND Apache-2.0",
   "author": {
     "name": "Denis  Dzíbela"
   },

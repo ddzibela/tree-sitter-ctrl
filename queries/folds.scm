@@ -1,3 +1,7 @@
+; Modified from nvim-treesitter (https://github.com/nvim-treesitter/nvim-treesitter)
+; for the WinCC OA control language (CTRL).
+; Licensed under the Apache License 2.0, see LICENSE.md
+
 [
   (for_statement)
   (if_statement)
