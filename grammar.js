@@ -48,6 +48,7 @@ module.exports = grammar({
     [$.type_qualifier, $.extension_expression],
     [$._declarator, $.expression],
     [$.expression, $._declarator, $.type_specifier],
+    [$._field_declarator, $.pure_virtual_method_declaration],
   ],
 
   extras: $ => [
@@ -208,9 +209,10 @@ module.exports = grammar({
       ),
     ),
 
-    function_field_declarator: $ => prec(1, seq(
+    function_field_declarator: $ => prec.right(1, seq(
       field('declarator', $._field_declarator),
       field('parameters', $.parameter_list),
+      repeat($.virtual_specifier),
     )),
     abstract_function_declarator: $ => prec(1, seq(
       field('declarator', optional($._abstract_declarator)),
@@ -269,6 +271,7 @@ module.exports = grammar({
       'public',
       'private',
       'protected',
+      'synchronized',
     ),
 
     type_qualifier: $ => choice(
@@ -418,11 +421,65 @@ module.exports = grammar({
 
     _field_declaration_list_item: $ => choice(
       $.field_declaration,
-      //$.constructor_or_destructor_declaration,
-      //$.constructor_or_destructor_definition
+      alias($.inline_method_definition, $.function_definition),
+      alias($.constructor_or_destructor_definition, $.function_definition),
+      alias($.constructor_or_destructor_declaration, $.declaration),
+      alias($.pure_virtual_method_declaration, $.field_declaration),
       $.friend_declaration,
       $.preproc_event,
+      ';',
     ),
+
+    // Every method is virtual by default, `final` / `override` may follow the parameter list
+    virtual_specifier: _ => choice(
+      'final',
+      'override',
+    ),
+
+    // Abstract method: `int foo() = 0;`
+    pure_virtual_clause: _ => seq('=', '0', ';'),
+
+    inline_method_definition: $ => seq(
+      $._declaration_specifiers,
+      field('declarator', $._field_declarator),
+      field('body', choice($.synchronized_statement, $.compound_statement)),
+    ),
+
+    pure_virtual_method_declaration: $ => seq(
+      $._declaration_specifiers,
+      field('declarator', alias($.function_field_declarator, $.function_declarator)),
+      $.pure_virtual_clause,
+    ),
+
+    field_initializer_list: $ => seq(
+      ':',
+      commaSep1($.field_initializer),
+    ),
+
+    field_initializer: $ => prec(1, seq(
+      $._field_identifier,
+      $.argument_list,
+    )),
+
+    constructor_or_destructor_definition: $ => seq(
+      repeat($._declaration_modifiers),
+      field('declarator', alias($.constructor_or_destructor_declarator, $.function_declarator)),
+      optional($.field_initializer_list),
+      field('body', choice($.synchronized_statement, $.compound_statement)),
+    ),
+
+    constructor_or_destructor_declaration: $ => seq(
+      repeat($._declaration_modifiers),
+      field('declarator', alias($.constructor_or_destructor_declarator, $.function_declarator)),
+      ';',
+    ),
+
+    constructor_or_destructor_declarator: $ => prec(1, seq(
+      field('declarator', choice($._field_identifier, $.destructor_name)),
+      field('parameters', $.parameter_list),
+    )),
+
+    destructor_name: $ => seq('~', $.identifier),
 
     friend_declaration: $ => seq(
       'friend', $._type_identifier, ';',
@@ -650,6 +707,7 @@ module.exports = grammar({
       $.field_expression,
       $.compound_literal_expression,
       $.identifier,
+      $.qualified_identifier,
       $.number_literal,
       $._string,
       $.true,
@@ -662,6 +720,13 @@ module.exports = grammar({
     ),
 
     dollar_parameter: _ => token(seq('$', choice(/[0-9]+/, /[a-zA-Z_][a-zA-Z0-9_]*/))),
+
+    // Scope access for struct/class static members and enum values: Foo::bar, MyEnum::Value
+    qualified_identifier: $ => seq(
+      field('scope', $._type_identifier),
+      '::',
+      field('name', choice($.identifier, $.qualified_identifier)),
+    ),
 
     _string: $ => prec.left(choice(
       $.string_literal,
@@ -678,6 +743,7 @@ module.exports = grammar({
 
     _assignment_left_expression: $ => choice(
       $.identifier,
+      $.qualified_identifier,
       $.call_expression,
       $.field_expression,
       $.pointer_expression,

@@ -150,6 +150,10 @@
         "named": true
       },
       {
+        "type": "qualified_identifier",
+        "named": true
+      },
+      {
         "type": "sizeof_expression",
         "named": true
       },
@@ -471,6 +475,10 @@
           },
           {
             "type": "pointer_expression",
+            "named": true
+          },
+          {
+            "type": "qualified_identifier",
             "named": true
           },
           {
@@ -1003,7 +1011,7 @@
       },
       "type": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "type_specifier",
@@ -1022,6 +1030,21 @@
         },
         {
           "type": "type_qualifier",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "destructor_name",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "identifier",
           "named": true
         }
       ]
@@ -1219,6 +1242,10 @@
       "required": false,
       "types": [
         {
+          "type": "pure_virtual_clause",
+          "named": true
+        },
+        {
           "type": "storage_class_specifier",
           "named": true
         },
@@ -1238,11 +1265,19 @@
       "required": false,
       "types": [
         {
+          "type": "declaration",
+          "named": true
+        },
+        {
           "type": "field_declaration",
           "named": true
         },
         {
           "type": "friend_declaration",
+          "named": true
+        },
+        {
+          "type": "function_definition",
           "named": true
         },
         {
@@ -1305,6 +1340,40 @@
           }
         ]
       }
+    }
+  },
+  {
+    "type": "field_initializer",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "argument_list",
+          "named": true
+        },
+        {
+          "type": "field_identifier",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "field_initializer_list",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "field_initializer",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -1403,6 +1472,10 @@
           {
             "type": "_field_declarator",
             "named": true
+          },
+          {
+            "type": "destructor_name",
+            "named": true
           }
         ]
       },
@@ -1423,6 +1496,10 @@
       "types": [
         {
           "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "virtual_specifier",
           "named": true
         }
       ]
@@ -1453,6 +1530,10 @@
           {
             "type": "_declarator",
             "named": true
+          },
+          {
+            "type": "_field_declarator",
+            "named": true
           }
         ]
       },
@@ -1473,6 +1554,10 @@
       "types": [
         {
           "type": "declaration",
+          "named": true
+        },
+        {
+          "type": "field_initializer_list",
           "named": true
         },
         {
@@ -1981,6 +2066,41 @@
     }
   },
   {
+    "type": "pure_virtual_clause",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "qualified_identifier",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "qualified_identifier",
+            "named": true
+          }
+        ]
+      },
+      "scope": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "type_identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "reference_declarator",
     "named": true,
     "fields": {},
@@ -2453,6 +2573,11 @@
     "fields": {}
   },
   {
+    "type": "virtual_specifier",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "while_statement",
     "named": true,
     "fields": {
@@ -2587,7 +2712,15 @@
     "named": false
   },
   {
+    "type": "0",
+    "named": false
+  },
+  {
     "type": ":",
+    "named": false
+  },
+  {
+    "type": "::",
     "named": false
   },
   {
@@ -2756,6 +2889,10 @@
     "named": true
   },
   {
+    "type": "final",
+    "named": false
+  },
+  {
     "type": "finally",
     "named": false
   },
@@ -2790,6 +2927,10 @@
   {
     "type": "number_literal",
     "named": true
+  },
+  {
+    "type": "override",
+    "named": false
   },
   {
     "type": "primitive_type",
