@@ -1,3 +1,7 @@
+; Modified from nvim-treesitter (https://github.com/nvim-treesitter/nvim-treesitter)
+; for the WinCC OA control language (CTRL).
+; Licensed under the Apache License 2.0, see LICENSE.md
+
 (identifier) @variable
 
 ((identifier) @constant
@@ -22,14 +26,23 @@
   "catch"
   "finally"
   "friend"
+  "new"
+  "operator"
+  "using"
+] @keyword
+
+[
+  "public"
+  "private"
 ;  "override"
 ;  "final"
-] @keyword
+ ] @keyword.modifier
 
 ; "Preprocessor"
 [
   (preproc_include)
   (preproc_event)
+  "#property"
 ] @keyword
 
 [
@@ -71,6 +84,7 @@
 
 "." @delimiter
 ";" @delimiter
+"::" @delimiter
 
 [
   (true)
@@ -86,12 +100,16 @@
 (enumerator
   name: (identifier) @constant)
 
+(preproc_property
+  name: (identifier) @property)
+
 (case_statement
   value: (identifier) @constant)
 
 (string_literal) @string
 
 (null) @constant
+(this) @variable.builtin
 (dollar_parameter) @constant
 (number_literal) @number
 (char_literal) @number
@@ -104,6 +122,9 @@
 (pointer_type
   pointer_type_specifier: _ @type)
 (storage_class_specifier) @keyword
+(type_qualifier) @keyword
+(virtual_specifier) @keyword.modifier
+(shape_type) @type
 
 (call_expression
   function: (identifier) @function)

@@ -12,10 +12,6 @@
         "named": true
       },
       {
-        "type": "abstract_parenthesized_declarator",
-        "named": true
-      },
-      {
         "type": "abstract_pointer_declarator",
         "named": true
       }
@@ -35,10 +31,6 @@
       },
       {
         "type": "identifier",
-        "named": true
-      },
-      {
-        "type": "parenthesized_declarator",
         "named": true
       },
       {
@@ -68,7 +60,7 @@
         "named": true
       },
       {
-        "type": "parenthesized_declarator",
+        "type": "operator_name",
         "named": true
       },
       {
@@ -134,6 +126,10 @@
         "named": true
       },
       {
+        "type": "new_expression",
+        "named": true
+      },
+      {
         "type": "null",
         "named": true
       },
@@ -163,6 +159,10 @@
       },
       {
         "type": "subscript_expression",
+        "named": true
+      },
+      {
+        "type": "this",
         "named": true
       },
       {
@@ -250,14 +250,6 @@
     "named": true,
     "subtypes": [
       {
-        "type": "class_specifier",
-        "named": true
-      },
-      {
-        "type": "enum_specifier",
-        "named": true
-      },
-      {
         "type": "pointer_type",
         "named": true
       },
@@ -267,10 +259,6 @@
       },
       {
         "type": "shape_type",
-        "named": true
-      },
-      {
-        "type": "struct_specifier",
         "named": true
       },
       {
@@ -346,21 +334,6 @@
     }
   },
   {
-    "type": "abstract_parenthesized_declarator",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": false,
-      "required": true,
-      "types": [
-        {
-          "type": "_abstract_declarator",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
     "type": "abstract_pointer_declarator",
     "named": true,
     "fields": {
@@ -384,6 +357,32 @@
           "named": true
         }
       ]
+    }
+  },
+  {
+    "type": "alias_declaration",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "type_identifier",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "type_descriptor",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -554,9 +553,13 @@
     "named": true,
     "fields": {},
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": true,
       "types": [
+        {
+          "type": "storage_class_specifier",
+          "named": true
+        },
         {
           "type": "type_identifier",
           "named": true
@@ -876,6 +879,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "virtual_specifier",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -913,7 +926,19 @@
       "required": false,
       "types": [
         {
+          "type": "alias_declaration",
+          "named": true
+        },
+        {
+          "type": "class_specifier",
+          "named": true
+        },
+        {
           "type": "declaration",
+          "named": true
+        },
+        {
+          "type": "enum_specifier",
           "named": true
         },
         {
@@ -925,7 +950,7 @@
           "named": true
         },
         {
-          "type": "type_specifier",
+          "type": "struct_specifier",
           "named": true
         }
       ]
@@ -997,7 +1022,7 @@
     "fields": {
       "declarator": {
         "multiple": true,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "_declarator",
@@ -1013,6 +1038,18 @@
         "multiple": false,
         "required": false,
         "types": [
+          {
+            "type": "class_specifier",
+            "named": true
+          },
+          {
+            "type": "enum_specifier",
+            "named": true
+          },
+          {
+            "type": "struct_specifier",
+            "named": true
+          },
           {
             "type": "type_specifier",
             "named": true
@@ -1230,6 +1267,18 @@
         "multiple": false,
         "required": true,
         "types": [
+          {
+            "type": "class_specifier",
+            "named": true
+          },
+          {
+            "type": "enum_specifier",
+            "named": true
+          },
+          {
+            "type": "struct_specifier",
+            "named": true
+          },
           {
             "type": "type_specifier",
             "named": true
@@ -1495,10 +1544,6 @@
       "required": false,
       "types": [
         {
-          "type": "identifier",
-          "named": true
-        },
-        {
           "type": "virtual_specifier",
           "named": true
         }
@@ -1749,7 +1794,38 @@
     }
   },
   {
+    "type": "new_expression",
+    "named": true,
+    "fields": {
+      "arguments": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "argument_list",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "type_specifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "null",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "operator_name",
     "named": true,
     "fields": {}
   },
@@ -1893,10 +1969,6 @@
         {
           "type": "_declarator",
           "named": true
-        },
-        {
-          "type": "_field_declarator",
-          "named": true
         }
       ]
     }
@@ -1993,10 +2065,6 @@
             "named": false
           },
           {
-            "type": "shape",
-            "named": false
-          },
-          {
             "type": "shared_ptr",
             "named": false
           },
@@ -2008,7 +2076,7 @@
       },
       "type_parameter": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "pointer_type_parameter",
@@ -2042,7 +2110,11 @@
         "required": true,
         "types": [
           {
-            "type": "_declarator",
+            "type": "function_declarator",
+            "named": true
+          },
+          {
+            "type": "identifier",
             "named": true
           }
         ]
@@ -2059,6 +2131,32 @@
         "types": [
           {
             "type": "string_literal",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "preproc_property",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "type_specifier",
             "named": true
           }
         ]
@@ -2083,6 +2181,10 @@
             "named": true
           },
           {
+            "type": "operator_name",
+            "named": true
+          },
+          {
             "type": "qualified_identifier",
             "named": true
           }
@@ -2092,6 +2194,18 @@
         "multiple": false,
         "required": true,
         "types": [
+          {
+            "type": "pointer_type",
+            "named": true
+          },
+          {
+            "type": "primitive_type",
+            "named": true
+          },
+          {
+            "type": "shape_type",
+            "named": true
+          },
           {
             "type": "type_identifier",
             "named": true
@@ -2136,12 +2250,8 @@
     "fields": {
       "type_parameter": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
-          {
-            "type": "concatenated_string",
-            "named": true
-          },
           {
             "type": "string_literal",
             "named": true
@@ -2234,6 +2344,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "virtual_specifier",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -2358,19 +2478,11 @@
       "required": false,
       "types": [
         {
-          "type": "break_statement",
+          "type": "alias_declaration",
           "named": true
         },
         {
-          "type": "case_statement",
-          "named": true
-        },
-        {
-          "type": "compound_statement",
-          "named": true
-        },
-        {
-          "type": "continue_statement",
+          "type": "class_specifier",
           "named": true
         },
         {
@@ -2378,15 +2490,7 @@
           "named": true
         },
         {
-          "type": "do_statement",
-          "named": true
-        },
-        {
-          "type": "expression_statement",
-          "named": true
-        },
-        {
-          "type": "for_statement",
+          "type": "enum_specifier",
           "named": true
         },
         {
@@ -2394,15 +2498,7 @@
           "named": true
         },
         {
-          "type": "goto_statement",
-          "named": true
-        },
-        {
-          "type": "if_statement",
-          "named": true
-        },
-        {
-          "type": "labeled_statement",
+          "type": "preproc_event",
           "named": true
         },
         {
@@ -2410,19 +2506,11 @@
           "named": true
         },
         {
-          "type": "return_statement",
+          "type": "preproc_property",
           "named": true
         },
         {
-          "type": "switch_statement",
-          "named": true
-        },
-        {
-          "type": "type_specifier",
-          "named": true
-        },
-        {
-          "type": "while_statement",
+          "type": "struct_specifier",
           "named": true
         }
       ]
@@ -2617,6 +2705,10 @@
   },
   {
     "type": "#event",
+    "named": false
+  },
+  {
+    "type": "#property",
     "named": false
   },
   {
@@ -2921,12 +3013,20 @@
     "named": false
   },
   {
+    "type": "new",
+    "named": false
+  },
+  {
     "type": "nullptr",
     "named": false
   },
   {
     "type": "number_literal",
     "named": true
+  },
+  {
+    "type": "operator",
+    "named": false
   },
   {
     "type": "override",
@@ -2989,6 +3089,10 @@
     "named": false
   },
   {
+    "type": "this",
+    "named": true
+  },
+  {
     "type": "true",
     "named": true
   },
@@ -3014,6 +3118,10 @@
   },
   {
     "type": "u8'",
+    "named": false
+  },
+  {
+    "type": "using",
     "named": false
   },
   {

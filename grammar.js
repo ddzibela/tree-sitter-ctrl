@@ -7,7 +7,6 @@
 /// <reference types="tree-sitter-cli/dsl" />
 // @ts-check
 const PREC = {
-  PAREN_DECLARATOR: -10,
   ASSIGNMENT: -2,
   CONDITIONAL: -1,
   DEFAULT: 0,
@@ -36,15 +35,12 @@ module.exports = grammar({
 
   conflicts: $ => [
     [$.type_specifier, $._declarator],
-    [$.type_specifier, $._declarator, $.expression],
     [$.type_specifier, $.expression],
     [$.type_specifier],
     [$.enum_specifier],
     [$.type_specifier, $._old_style_parameter_list],
     [$.parameter_list, $._old_style_parameter_list],
     [$._block_item, $.statement],
-    [$._top_level_item, $._top_level_statement],
-    [$.type_specifier, $._top_level_expression_statement],
     [$.type_qualifier, $.extension_expression],
     [$._declarator, $.expression],
     [$.expression, $._declarator, $.type_specifier],
@@ -76,17 +72,33 @@ module.exports = grammar({
 
   word: $ => $.identifier,
 
+  reserved: {
+    // Built-in types and control keywords can not be used as names
+    global: $ => [
+      $.primitive_type,
+      'shape', 'dyn_shape', 'dyn_dyn_shape',
+      'vector', 'shared_ptr', 'class_ptr',
+      'if', 'else', 'switch', 'case', 'default', 'while', 'for', 'do',
+      'break', 'continue', 'return', 'try', 'catch', 'finally',
+    ],
+    // except for member access: `m.time`
+    member: _ => [],
+  },
+
   rules: {
     translation_unit: $ => repeat($._top_level_item),
 
-    // Top level items are block items with the exception of the expression statement
+    // Only declarations and directives are allowed at the top level, statements have to be inside of a function
     _top_level_item: $ => choice(
       $.function_definition,
       alias($._old_style_function_definition, $.function_definition),
       $.declaration,
-      $._top_level_statement,
-      $._empty_declaration,
+      $._type_definition,
+      $.alias_declaration,
       $.preproc_include,
+      $.preproc_event,
+      $.preproc_property,
+      ';',
     ),
 
     _block_item: $ => choice(
@@ -94,7 +106,8 @@ module.exports = grammar({
       alias($._old_style_function_definition, $.function_definition),
       $.declaration,
       $.statement,
-      $._empty_declaration,
+      $._type_definition,
+      $.alias_declaration,
     ),
 
     // "Preprocessor"
@@ -102,19 +115,33 @@ module.exports = grammar({
     preproc_include: $ => seq(
       preprocessor('uses'),
       field('path', $.string_literal),
-      token.immediate(/\r?\n/),
     ),
 
-    preproc_event: $ => seq(
+    preproc_event: $ => prec.right(seq(
       preprocessor('event'),
-      field('declarator', $._declarator),
-      token.immediate(/\r?\n/),
+      field('declarator', choice(
+        alias($._event_declarator, $.function_declarator),
+        $.identifier,
+      )),
+    )),
+
+    _event_declarator: $ => seq(
+      field('declarator', $.identifier),
+      field('parameters', $.parameter_list),
+    ),
+
+    // Panel property, the type may also be a non-CTRL one: `#property color myColor`
+    preproc_property: $ => seq(
+      preprocessor('property'),
+      field('type', $.type_specifier),
+      field('name', $.identifier),
     ),
 
     // Main Grammar
 
     function_definition: $ => prec(PREC.DEFINITION, seq(
-      optional($._declaration_specifiers),
+      // The return type may be omitted, even if there are modifiers: `synchronized foo() {}`
+      optional(choice($._declaration_specifiers, repeat1($._declaration_modifiers))),
       field('declarator', $._declarator),
       field('body', choice($.synchronized_statement, $.compound_statement)),
     )),
@@ -151,7 +178,6 @@ module.exports = grammar({
       $.pointer_declarator,
       $.function_declarator,
       $.array_declarator,
-      $.parenthesized_declarator,
       $.identifier,
     ),
 
@@ -159,32 +185,32 @@ module.exports = grammar({
       alias($.pointer_field_declarator, $.pointer_declarator),
       alias($.function_field_declarator, $.function_declarator),
       alias($.array_field_declarator, $.array_declarator),
-      alias($.parenthesized_field_declarator, $.parenthesized_declarator),
+      $.operator_name,
       $._field_identifier,
+    ),
+
+    // Operator methods, `&&` and `||` can not be overloaded
+    operator_name: _ => seq(
+      'operator',
+      choice(
+        '==', '!=', '>', '<', '>=', '<=',
+        '+', '-', '*', '/', '%',
+        '&', '|', '^', '<<', '>>',
+      ),
     ),
 
     _abstract_declarator: $ => choice(
       $.abstract_pointer_declarator,
       $.abstract_function_declarator,
       $.abstract_array_declarator,
-      $.abstract_parenthesized_declarator,
     ),
 
-    parenthesized_declarator: $ => prec.dynamic(PREC.PAREN_DECLARATOR, seq(
+    // The lock variable of `synchronized (lock)`
+    parenthesized_declarator: $ => seq(
       '(',
       $._declarator,
       ')',
-    )),
-    parenthesized_field_declarator: $ => prec.dynamic(PREC.PAREN_DECLARATOR, seq(
-      '(',
-      $._field_declarator,
-      ')',
-    )),
-    abstract_parenthesized_declarator: $ => prec(1, seq(
-      '(',
-      $._abstract_declarator,
-      ')',
-    )),
+    ),
 
     pointer_declarator: $ => prec.dynamic(1, prec.right(seq(
       '*',
@@ -205,7 +231,6 @@ module.exports = grammar({
       seq(
         field('declarator', $._declarator),
         field('parameters', $.parameter_list),
-        repeat($.identifier),
       ),
     ),
 
@@ -260,11 +285,12 @@ module.exports = grammar({
       '}',
     ),
 
-    synchronized_statement: $ => seq(
+    // `synchronized (` always starts the statement, never a declaration
+    synchronized_statement: $ => prec(1, seq(
       'synchronized',
       $.parenthesized_declarator,
       $.compound_statement,
-    ),
+    )),
 
     storage_class_specifier: _ => choice(
       'static',
@@ -280,9 +306,6 @@ module.exports = grammar({
     ),
 
     type_specifier: $ => choice(
-      $.struct_specifier,
-      $.class_specifier,
-      $.enum_specifier,
       $.primitive_type,
       $._type_identifier,
       $.pointer_type,
@@ -313,6 +336,7 @@ module.exports = grammar({
       'long',
       'mapping',
       'mixed',
+      'string',
       'time',
       'uint',
       'unsigned',
@@ -340,16 +364,15 @@ module.exports = grammar({
       ...['', 'dyn_'].map(x => `${x}dyn_ulong`),
     )),
 
-    pointer_type: $ => seq(
+    pointer_type: $ => prec.right(seq(
       field('pointer_type_specifier',
         choice(
-          'shape',
           'class_ptr',
           'shared_ptr',
           'vector'
         )),
-      field('type_parameter', $.pointer_type_parameter)
-    ),
+      optional(field('type_parameter', $.pointer_type_parameter))
+    )),
 
     pointer_type_parameter: $ => seq(
       '<',
@@ -357,12 +380,47 @@ module.exports = grammar({
       alias(token(prec(1, '>')), '>'),
     ),
 
-    shape_type: $ => seq(
+    // The type parameter is a string constant: `shape<"LINE"> line;`
+    shape_type: $ => prec.right(seq(
       choice(
         'shape',
         ...['', 'dyn_'].map(x => `${x}dyn_shape`),
       ),
-      field('type_parameter', $._string)
+      optional(seq(
+        '<',
+        field('type_parameter', $.string_literal),
+        alias(token(prec(1, '>')), '>'),
+      )),
+    )),
+
+    // Class, struct and enum definitions, the closing semicolon is not mandatory
+    _type_definition: $ => prec.right(seq(
+      choice(
+        $.class_specifier,
+        $.struct_specifier,
+        $.enum_specifier,
+        alias($._modified_type_definition, $.declaration),
+      ),
+      optional(';'),
+    )),
+
+    _modified_type_definition: $ => seq(
+      repeat1($._declaration_modifiers),
+      field('type', choice($.class_specifier, $.struct_specifier, $.enum_specifier)),
+    ),
+
+    _nested_type_definition: $ => prec.right(seq(
+      repeat($._declaration_modifiers),
+      field('type', choice($.class_specifier, $.struct_specifier, $.enum_specifier)),
+      optional(';'),
+    )),
+
+    alias_declaration: $ => seq(
+      'using',
+      field('name', $._type_identifier),
+      '=',
+      field('type', $.type_descriptor),
+      ';',
     ),
 
     enum_specifier: $ => seq(
@@ -386,6 +444,8 @@ module.exports = grammar({
 
     base_class_clause: $ => seq(
       ':',
+      // Inheritance is always public, but the specifier may be written
+      optional(alias(choice('public', 'private', 'protected'), $.storage_class_specifier)),
       $._type_identifier,
     ),
 
@@ -394,6 +454,7 @@ module.exports = grammar({
       choice(
         seq(
           field('name', $._type_identifier),
+          optional(alias('final', $.virtual_specifier)),
           field('base_class', optional($.base_class_clause)),
           field('body', optional($.field_declaration_list)),
         ),
@@ -406,6 +467,7 @@ module.exports = grammar({
       choice(
         seq(
           field('name', $._type_identifier),
+          optional(alias('final', $.virtual_specifier)),
           field('base_class', optional($.base_class_clause)),
           field('body', optional($.field_declaration_list)),
         ),
@@ -421,6 +483,7 @@ module.exports = grammar({
 
     _field_declaration_list_item: $ => choice(
       $.field_declaration,
+      alias($._nested_type_definition, $.field_declaration),
       alias($.inline_method_definition, $.function_definition),
       alias($.constructor_or_destructor_definition, $.function_definition),
       alias($.constructor_or_destructor_declaration, $.declaration),
@@ -558,36 +621,14 @@ module.exports = grammar({
       $.try_statement,
     ),
 
-    _top_level_statement: $ => choice(
-      $.case_statement,
-      $.labeled_statement,
-      $.compound_statement,
-      alias($._top_level_expression_statement, $.expression_statement),
-      $.if_statement,
-      $.switch_statement,
-      $.do_statement,
-      $.while_statement,
-      $.for_statement,
-      $.return_statement,
-      $.break_statement,
-      $.continue_statement,
-      $.goto_statement,
-    ),
-
     labeled_statement: $ => seq(
       field('label', $._statement_identifier),
       ':',
       choice($.declaration, $.statement),
     ),
 
-    // This is missing binary expressions, others were kept so that macro code can be parsed better and code examples
-    _top_level_expression_statement: $ => seq(
-      optional($._expression_not_binary),
-      ';',
-    ),
-
     expression_statement: $ => seq(
-      $.expression,
+      optional($.expression),
       ';',
     ),
 
@@ -673,8 +714,10 @@ module.exports = grammar({
     try_statement: $ => seq(
       'try',
       field('body', $.compound_statement),
-      $.catch_clause,
-      optional($.finally_clause),
+      choice(
+        seq($.catch_clause, optional($.finally_clause)),
+        $.finally_clause,
+      ),
     ),
 
     catch_clause: $ => seq(
@@ -706,6 +749,8 @@ module.exports = grammar({
       $.call_expression,
       $.field_expression,
       $.compound_literal_expression,
+      $.new_expression,
+      $.this,
       $.identifier,
       $.qualified_identifier,
       $.number_literal,
@@ -723,10 +768,18 @@ module.exports = grammar({
 
     // Scope access for struct/class static members and enum values: Foo::bar, MyEnum::Value
     qualified_identifier: $ => seq(
-      field('scope', $._type_identifier),
+      field('scope', choice($._type_identifier, $.primitive_type, $.pointer_type, $.shape_type)),
       '::',
-      field('name', choice($.identifier, $.qualified_identifier)),
+      field('name', choice($.identifier, $.operator_name, $.qualified_identifier)),
     ),
+
+    new_expression: $ => prec.right(PREC.CALL, seq(
+      'new',
+      field('type', $.type_specifier),
+      optional(field('arguments', $.argument_list)),
+    )),
+
+    this: _ => 'this',
 
     _string: $ => prec.left(choice(
       $.string_literal,
@@ -824,7 +877,11 @@ module.exports = grammar({
       '(',
       field('type', $.type_descriptor),
       ')',
-      field('value', $.expression),
+      field('value', choice(
+        $.expression,
+        // Values can not be called, `(Foo)(bar)` is always a cast
+        prec.dynamic(1, $.parenthesized_expression),
+      )),
     )),
 
     type_descriptor: $ => seq(
@@ -864,7 +921,7 @@ module.exports = grammar({
         field('argument', $.expression),
         field('operator', choice('.', '->')),
       )),
-      field('field', $._field_identifier),
+      field('field', alias(reserved('member', $.identifier), $.field_identifier)),
     ),
 
     compound_literal_expression: $ => seq(
@@ -977,11 +1034,10 @@ module.exports = grammar({
     escape_sequence: _ => token(prec(1, seq(
       '\\',
       choice(
-        /[^xuU]/,
-        /\d{2,3}/,
-        /x[0-9a-fA-F]{1,4}/,
-        /u[0-9a-fA-F]{4}/,
-        /U[0-9a-fA-F]{8}/,
+        /[^xu0-7]/,
+        /[0-7]{1,3}/,
+        /x[0-9a-fA-F]{1,2}/,
+        /u[0-9a-fA-F]{1,6}/,
       ),
     ))),
 
@@ -998,11 +1054,6 @@ module.exports = grammar({
     ),
     _field_identifier: $ => alias($.identifier, $.field_identifier),
     _statement_identifier: $ => alias($.identifier, $.statement_identifier),
-
-    _empty_declaration: $ => seq(
-      $.type_specifier,
-      ';',
-    ),
 
     // http://stackoverflow.com/questions/13014947/regex-to-match-a-c-style-multiline-comment/36328890#36328890
     comment: _ => token(choice(
