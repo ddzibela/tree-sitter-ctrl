@@ -34,7 +34,7 @@
     "node": true,
     "python": true,
     "rust": false,
-    "swift": true,
+    "swift": false,
     "zig": false
   }
 }

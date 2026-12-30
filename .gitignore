@@ -8,10 +8,6 @@ prebuilds/
 node_modules/
 package-lock.json
 
-# Swift artifacts
-.build/
-Package.resolved
-
 # Go artifacts
 _obj/
 
