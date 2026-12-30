@@ -49,9 +49,6 @@ jobs:
       matrix:
         include:
           - { target: linux-x64, os: ubuntu-latest, lib: ctrl.so }
-          - { target: linux-arm64, os: ubuntu-24.04-arm, lib: ctrl.so }
-          - { target: macos-arm64, os: macos-latest, lib: ctrl.dylib }
-          - { target: macos-x64, os: macos-15-intel, lib: ctrl.dylib }
           - { target: windows-x64, os: windows-latest, lib: ctrl.dll }
     env:
       PACKAGE: tree-sitter-ctrl-${{ matrix.target }}
